@@ -1,0 +1,122 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vision:
+    name: Vision core benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer dependencies
+        run: pip install opencv-python-headless numpy pillow
+      - name: Build benchmark
+        working-directory: tools/vision-bench
+        run: g++ -O2 -std=c++17 -Wall -Wextra -I../../modules/nexscan-native/cpp bench.cpp ../../modules/nexscan-native/cpp/*.cpp -o bench
+      - name: Render scenes
+        working-directory: tools/vision-bench
+        run: |
+          python render_scenes.py --out out/a --count 24 --seed 101 > /dev/null &
+          python render_scenes.py --out out/h --count 12 --seed 202 --hard > /dev/null &
+          wait
+      - name: Score
+        working-directory: tools/vision-bench
+        run: python evaluate.py --bench ./bench --scenes out/a out/h | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vision-report
+          path: tools/vision-bench/report.txt
+
+  checks:
+    name: Typecheck and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate native project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build release APK (debug-signed, installable)
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Nexscan.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexscan-android
+          path: Nexscan.apk
+
+  ios:
+    name: iOS unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Xcode version
+        run: xcodebuild -version
+      - run: npm ci
+      - name: Generate native project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+      - name: Build (no code signing)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace Nexscan.xcworkspace \
+            -scheme Nexscan \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/Nexscan.app Payload/
+          zip -qry Nexscan-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexscan-ios-unsigned
+          path: Nexscan-unsigned.ipa

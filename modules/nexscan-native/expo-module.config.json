@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": "NexscanNative.podspec",
+    "modules": ["NexscanNativeModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.nexscan.NexscanNativeModule"]
+  }
+}

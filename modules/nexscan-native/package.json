@@ -1,0 +1,9 @@
+{
+  "name": "nexscan-native",
+  "version": "1.0.0",
+  "description": "Nexscan document camera, detection, flattening, colour and OCR",
+  "main": "index.ts",
+  "license": "MIT",
+  "author": "Nexscan",
+  "homepage": "https://github.com/l12-krts/nexscan"
+}
