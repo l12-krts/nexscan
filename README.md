@@ -1,56 +1,69 @@
-# Welcome to your Expo app 👋
+# Nexscan
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A document scanner for iOS and Android, built with Expo. Nexscan finds the page in the camera feed, follows curled and bent paper (including open books), flattens it, cleans up the colour, and exports PDFs (plain or searchable), Word, plain text or photos.
 
-## Get started
+## Install a build
 
-1. Install dependencies
+Every push builds both apps in GitHub Actions and publishes them to the **`nexscan-latest`** pre-release on the repository's Releases page:
 
-   ```bash
-   npm install
-   ```
+- **`Nexscan-unsigned.ipa`**: an unsigned iOS build. Sideload it with AltStore, SideStore or Sideloadly; they sign it with your Apple ID.
+- **`Nexscan.apk`**: an installable Android build (release build signed with the debug key).
 
-2. Start the app
+Nexscan uses its own native code, so it runs in these builds or a development build, not in Expo Go.
 
-   ```bash
-   npx expo start
-   ```
+## How scanning works
 
-In the output, you'll find options to open the app in a
+The vision code is a dependency-free C++17 library in `modules/nexscan-native/cpp`, shared by iOS (Objective-C++ bridge) and Android (JNI).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. **Detection.** Several independent cues propose where the page is: brightness, distance from the colours around the frame edge, "paperness" (bright and unsaturated), regions enclosed by colour edges, and text density. Each proposal becomes a quadrilateral and is scored by how well its sides sit on continuous edges of one contrast polarity. Neighbouring proposals are merged, so an open book whose pages are lit differently is still found as one spread.
+2. **Edge tracing.** Each side is traced at high resolution with a dynamic-programming (Viterbi) path. It must be continuous along the whole side, so it follows the real paper edge, curved or not, instead of jumping onto headings or tables. Corners are re-intersected from the edge tangents.
+3. **Flattening.** The four corners of a sheet bent along one axis are coplanar. The camera's focal length gives that plane's pose and the true aspect ratio. In the rectified view, how much each column of the page shrinks tells its depth, so the 3D arc length of curls and book spines is recovered and text near a spine is un-squashed. A Coons patch between the four traced edges maps every output pixel.
+4. **Colour.** Auto enhance removes shadows and colour casts by dividing out an estimate of the paper's illumination, then sets the ink black point. Coloured graphics keep their colour. There are also Original, Grayscale, and adaptive Black & White modes, plus brightness, contrast and warmth.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### Accuracy
 
-## Get a fresh project
+`tools/vision-bench` renders document photos with exact ground truth (flat, curled, wavy, folded and open-book pages at random angles over dark, wooden, light, patterned and cluttered backgrounds, with shadows, noise, blur and JPEG artefacts) and scores the pipeline. On 168 fresh scenes every page was found. Median corner error is 0.06–0.4% of the page diagonal, and 93% of scenes are "near-perfect" (corners within 1%, every dewarped point within 2%). CI runs this benchmark on every push. See `tools/vision-bench/README.md`.
 
-When you're ready, run:
+## App
+
+- **Camera** (Figma "Empty Scan" / "Pages Scanned"): live outline of the detected page, glass shutter, thumbnails with remove buttons, import from Photos, torch, Recents.
+- **Scan View**: rename, page fan (tap to edit, press and hold then drag to reorder), export panel.
+- **Page editor**: grows out of the tapped thumbnail. Crop has corner handles with a magnifier loupe, auto-detect, full photo and rotate. Color has Auto, Original, Gray and B&W modes, live sliders and reset.
+- **Recents**: every saved scan.
+- **Export**: PDF, searchable PDF (invisible OCR text layer), DOCX, TXT, save to Photos; page size Fit, A4 or Letter; quality slider; Copy Text.
+
+Platform styling:
+
+- **iOS 26+**: real Liquid Glass (`expo-glass-effect`) wherever the Figma uses Glass. Native SwiftUI segmented controls and sliders (`@expo/ui`). SF Pro and SF Symbols. Continuous corners matching the Figma's 60% smoothing. Interruptible springs throughout.
+- **iOS 16.4–25**: the same layout with system material blur instead of glass.
+- **Android**: the Figma's Android styling (translucent fills with hairline strokes, regular rounding), Material 3 controls (Jetpack Compose via `@expo/ui`), Inter and Material Symbols, and Material emphasized ease-out motion.
+
+Both platforms respect Reduce Motion and use haptics for shutter, snaps, lifts and results.
+
+### Text recognition
+
+- iOS: Apple Vision. Android: ML Kit (on-device, bundled Latin model).
+- Languages neither platform recognises (Greek on Android, and on iOS if Vision lacks it) fall back to Tesseract running on-device in a hidden WebView. It downloads the language data once (about 4 MB per language), then works offline.
+
+## Development
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:ios       # or: npx expo run:android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+```bash
+npx tsc --noEmit && npx expo lint
+```
 
-### Other setup steps
+A browser preview with sample data (no camera) is available for UI review: `npx expo start --web`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Project layout:
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/app/                 screens (Expo Router)
+src/components/          UI; components/native/ wraps SwiftUI / Compose controls
+src/lib/                 store, processing pipeline, motion, OCR, exports
+modules/nexscan-native/  local Expo module: camera views, bridges, C++ core
+tools/vision-bench/      scene renderer + accuracy benchmark
+```

@@ -48,15 +48,17 @@ public class NexscanNativeModule: Module {
     // Full detection on a photo. Also reports size and focal length so callers
     // can flatten with the right camera model.
     AsyncFunction("detectDocumentAsync") { (uri: String) -> [String: Any] in
-      let img = try NexscanImageIO.load(uri)
+      // 24–48 MP photos are capped like on Android: detection doesn't need more.
+      let img = try NexscanImageIO.load(uri, maxSide: 4096)
+      let full = NexscanImageIO.uprightSize(uri) ?? (img.width, img.height)
       let result = img.data.withUnsafeBytes { buf -> NSDictionary in
         NXCVBridge.detect(
           buf.bindMemory(to: UInt8.self).baseAddress!, width: Int32(img.width), height: Int32(img.height),
           stride: Int32(img.stride), format: .RGBA, live: false) as NSDictionary
       }
       return [
-        "width": img.width,
-        "height": img.height,
+        "width": full.0,
+        "height": full.1,
         "focalPx": NexscanImageIO.focalPx(uri),
         "boundary": BoundaryCoding.normalized(result as? [String: Any] ?? [:], width: img.width, height: img.height),
       ]
@@ -77,7 +79,7 @@ public class NexscanNativeModule: Module {
 
     // Flatten (perspective + curl) into a JPEG.
     AsyncFunction("flattenPageAsync") { (uri: String, boundary: [String: Any], options: [String: Any]) -> [String: Any] in
-      let img = try NexscanImageIO.load(uri)
+      let img = try NexscanImageIO.load(uri, maxSide: 4096)
       let maxSide = (options["maxSide"] as? NSNumber)?.intValue ?? 3508
       var focal = (options["focalPx"] as? NSNumber)?.floatValue ?? 0
       // focalPx is given for the full upright photo; it scales with the decoded size.
