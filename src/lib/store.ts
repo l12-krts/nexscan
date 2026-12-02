@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
 import type { Boundary, ColorMode, OcrResult } from 'nexscan-native';
 
@@ -89,6 +90,12 @@ function persistSoon() {
 
 export async function loadScans() {
   if (state.loaded) return;
+  if (Platform.OS === 'web') {
+    // Browser preview for design review: no file system, so show sample data.
+    state = { loaded: true, scans: webDemoScans() };
+    emit();
+    return;
+  }
   try {
     const f = indexFile();
     if (f.exists) {
@@ -210,4 +217,39 @@ export function useScans(): State {
 
 export function useScan(scanId: string | undefined): Scan | undefined {
   return useSyncExternalStore(subscribe, () => getScan(scanId));
+}
+
+function webDemoScans(): Scan[] {
+  const imgs = ['/assets/demo/page1.jpg', '/assets/demo/page2.jpg', '/assets/demo/page1.jpg'];
+  const mk = (i: number, uri: string): Page => ({
+    id: `demo-${i}`,
+    source: { uri, width: 612, height: 612, focalPx: 0 },
+    boundary: {
+      found: true,
+      confidence: 1,
+      curved: false,
+      corners: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+      top: [],
+      right: [],
+      bottom: [],
+      left: [],
+    },
+    flatUri: uri,
+    flatSize: { width: 612, height: 612 },
+    pageUri: uri,
+    color: { ...DEFAULT_COLOR },
+    status: 'ready',
+    version: 1,
+    createdAt: Date.now(),
+  });
+  const now = Date.now();
+  return [
+    { id: 'demo', title: 'Untitled Scan', createdAt: now, updatedAt: now, pages: imgs.map((u, i) => mk(i, u)) },
+    { id: 'demo2', title: 'Lease Agreement', createdAt: now - 864e5, updatedAt: now - 864e5, pages: [mk(9, imgs[1])] },
+  ];
 }

@@ -61,7 +61,7 @@ export function LiveOutline({
   }));
 
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
       <AnimatedPath
         animatedProps={props}
         fill={color}

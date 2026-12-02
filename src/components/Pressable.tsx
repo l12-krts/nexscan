@@ -11,12 +11,15 @@ import { animate } from '@/lib/motion';
 export function PressableScale({
   children,
   style,
+  containerStyle,
   pressedScale = 0.94,
   hitSlop = 8,
   ...rest
 }: Omit<PressableProps, 'style' | 'children'> & {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Style for the outer touch target (flex sizing in rows/grids). */
+  containerStyle?: StyleProp<ViewStyle>;
   pressedScale?: number;
 }) {
   const scale = useSharedValue(1);
@@ -25,6 +28,7 @@ export function PressableScale({
     <RNPressable
       {...rest}
       hitSlop={hitSlop}
+      style={containerStyle}
       onPressIn={(e) => {
         scale.set(animate(pressedScale, 'press'));
         rest.onPressIn?.(e);

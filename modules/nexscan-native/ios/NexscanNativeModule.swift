@@ -177,9 +177,6 @@ public class NexscanNativeModule: Module {
         view.takePicture(promise)
       }
 
-      OnViewDestroys { (view: NexscanCameraView) in
-        view.shutdown()
-      }
     }
   }
 

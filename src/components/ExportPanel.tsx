@@ -218,6 +218,7 @@ function FormatTile({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={`${label} ${sub}`}
+      containerStyle={styles.tileCell}
       style={[
         styles.tile,
         smooth,
@@ -276,9 +277,9 @@ function PrimaryButton({
 const styles = StyleSheet.create({
   panel: { borderRadius: radius.panel, padding: 18, gap: 18, overflow: 'hidden' },
   formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tileCell: { flexGrow: 1, width: '31%' },
   tile: {
-    flexGrow: 1,
-    flexBasis: '30%',
+    flex: 1,
     minHeight: 64,
     borderRadius: 18,
     paddingHorizontal: 12,

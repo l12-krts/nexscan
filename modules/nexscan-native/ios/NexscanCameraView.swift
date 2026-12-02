@@ -39,6 +39,17 @@ class NexscanCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelegate,
     startIfPossible()
   }
 
+  // Stop the camera when the view leaves the screen; resume when it returns.
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window == nil { shutdown() } else { startIfPossible() }
+  }
+
+  deinit {
+    let session = self.session
+    sessionQueue.async { if session.isRunning { session.stopRunning() } }
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     CATransaction.begin()

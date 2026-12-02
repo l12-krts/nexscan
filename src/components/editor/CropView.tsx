@@ -92,7 +92,7 @@ export function CropView({
   return (
     <View style={StyleSheet.absoluteFill}>
       <Image source={{ uri }} style={[styles.abs, { left: R.x, top: R.y, width: R.width, height: R.height }]} contentFit="fill" />
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
         <AnimatedPath animatedProps={maskProps} fill="rgba(0,0,0,0.55)" fillRule="evenodd" />
         <AnimatedPath animatedProps={curvedProps} d={curved} fill="none" stroke={accent} strokeWidth={2.5} strokeLinejoin="round" />
         <AnimatedPath animatedProps={quadProps} fill="none" stroke={accent} strokeWidth={2.5} strokeLinejoin="round" />
