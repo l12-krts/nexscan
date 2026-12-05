@@ -46,6 +46,12 @@ const timings: Record<MotionKind, WithTimingConfig> = {
   track: { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1) },
 };
 
+/**
+ * Note: a completion `callback` runs on the UI thread, so it must be a
+ * worklet. Mark it with a 'worklet' directive (the Babel plugin only does
+ * this automatically for callbacks passed straight to withSpring/withTiming),
+ * and hop back to JS with scheduleOnRN.
+ */
 export function animate(
   toValue: number,
   kind: MotionKind = 'standard',

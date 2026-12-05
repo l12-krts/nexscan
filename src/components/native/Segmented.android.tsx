@@ -1,4 +1,4 @@
-import { Host, SegmentedButton, SingleChoiceSegmentedButtonRow } from '@expo/ui/jetpack-compose';
+import { Host, SegmentedButton, SingleChoiceSegmentedButtonRow, Text } from '@expo/ui/jetpack-compose';
 
 import { haptic } from '@/lib/haptics';
 
@@ -17,7 +17,9 @@ export function Segmented<T extends string>({ options, value, onChange, style, d
               haptic.tap();
               onChange(o.value);
             }}>
-            <SegmentedButton.Label>{o.label}</SegmentedButton.Label>
+            <SegmentedButton.Label>
+              <Text>{o.label}</Text>
+            </SegmentedButton.Label>
           </SegmentedButton>
         ))}
       </SingleChoiceSegmentedButtonRow>

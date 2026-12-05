@@ -31,6 +31,7 @@ import {
 import { RouteError } from '@/components/RouteError';
 
 const C = palette.dark;
+const goBack = () => router.back();
 type Tab = 'crop' | 'color';
 
 /**
@@ -85,7 +86,8 @@ export default function EditorScreen() {
     setSettled(false);
     progress.set(
       animate(0, 'standard', (finished) => {
-        if (finished) scheduleOnRN(router.back);
+        'worklet';
+        if (finished) scheduleOnRN(goBack);
       })
     );
   };
@@ -123,13 +125,17 @@ export default function EditorScreen() {
     return null;
   }
 
+  // The page area is whatever the top bar and tools leave (their heights differ
+  // by platform and tab), so it is measured rather than assumed.
   const onCanvasLayout = (e: LayoutChangeEvent) => {
-    if (canvas) return;
     const { x, y, width, height } = e.nativeEvent.layout;
+    const first = !canvas;
     setCanvas({ x, y, width, height });
+    if (!first) return;
     // Grow from the thumbnail once we know where the page will rest.
     progress.set(
       animate(1, 'gentle', (finished) => {
+        'worklet';
         if (finished) scheduleOnRN(setSettled, true);
       })
     );
@@ -167,7 +173,7 @@ export default function EditorScreen() {
   };
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={styles.root}>
       <StatusBar style="light" />
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />
 
@@ -341,11 +347,8 @@ function ToolButton({ icon, label, onPress }: { icon: 'wand' | 'crop' | 'rotate'
 
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: '#0B0B0C' },
+  root: { flex: 1 },
   topBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
     zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
@@ -362,15 +365,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  canvas: { flex: 1, marginTop: 100, marginBottom: 250 },
+  canvas: { flex: 1 },
   hero: { position: 'absolute', overflow: 'hidden', backgroundColor: '#1C1C1E' },
   previewBusy: { position: 'absolute', right: 10, top: 10 },
   refining: { position: 'absolute', top: 12, alignSelf: 'center' },
   bottom: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: 20,
     paddingTop: 16,
     gap: 18,
