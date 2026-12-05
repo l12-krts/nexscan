@@ -44,3 +44,7 @@ example
 
 # vision benchmark outputs
 tools/vision-bench/out/
+
+# native module build outputs
+modules/*/android/build/
+modules/*/android/.cxx/
