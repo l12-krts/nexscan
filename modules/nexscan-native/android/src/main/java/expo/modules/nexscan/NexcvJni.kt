@@ -8,7 +8,7 @@ object NexcvJni {
     System.loadLibrary("nexscan")
   }
 
-  external fun detect(rgba: ByteBuffer, width: Int, height: Int, stride: Int, live: Boolean): FloatArray
+  external fun detect(rgba: ByteBuffer, width: Int, height: Int, stride: Int, live: Boolean, prior: FloatArray?): FloatArray
 
   external fun refine(rgba: ByteBuffer, width: Int, height: Int, stride: Int, corners: FloatArray): FloatArray
 

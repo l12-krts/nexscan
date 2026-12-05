@@ -18,7 +18,8 @@ typedef NS_ENUM(NSInteger, NXCVPixelFormat) {
                   height:(int)height
                   stride:(int)stride
                   format:(NXCVPixelFormat)format
-                    live:(BOOL)live;
+                    live:(BOOL)live
+                   prior:(nullable NSArray<NSArray<NSNumber *> *> *)prior;
 
 /// Fit edges around user-placed corners ([[x,y] x4], TL TR BR BL).
 + (NSDictionary *)refine:(const uint8_t *)data

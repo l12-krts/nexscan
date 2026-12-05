@@ -14,6 +14,7 @@ import { haptic } from '@/lib/haptics';
 import { deleteScan, updateScan, useScan } from '@/lib/store';
 import { type as typeScale } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { RouteError } from '@/components/RouteError';
 
 /** Figma "iPhone/Android – Scan View". */
 export default function ScanScreen() {
@@ -158,3 +159,5 @@ const styles = StyleSheet.create({
   add: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
   exportHeading: { paddingHorizontal: 12, marginTop: 18, marginBottom: 12 },
 });
+
+export { RouteError as ErrorBoundary };

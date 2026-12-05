@@ -25,6 +25,10 @@ const FORMATS: { value: ExportFormat; label: string; sub: string; icon: IconName
   { value: 'photos', label: 'Photos', sub: 'JPEG', icon: 'photos' },
 ];
 
+// Everything inside the panel is concentric with it: inner radius = panel radius − padding.
+const PANEL_PAD = 18;
+const INNER_RADIUS = radius.panel - PANEL_PAD;
+
 const ACTION: Record<ExportFormat, string> = {
   pdf: 'Share PDF',
   'pdf-ocr': 'Share Searchable PDF',
@@ -275,13 +279,13 @@ function PrimaryButton({
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: radius.panel, padding: 18, gap: 18, overflow: 'hidden' },
+  panel: { borderRadius: radius.panel, padding: PANEL_PAD, gap: 18, overflow: 'hidden' },
   formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tileCell: { flexGrow: 1, width: '31%' },
   tile: {
     flex: 1,
     minHeight: 64,
-    borderRadius: 18,
+    borderRadius: INNER_RADIUS,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 6,
@@ -293,7 +297,7 @@ const styles = StyleSheet.create({
   actions: { gap: 10 },
   primary: {
     height: 54,
-    borderRadius: 27,
+    borderRadius: INNER_RADIUS,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -303,7 +307,7 @@ const styles = StyleSheet.create({
   progress: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.18)' },
   secondary: {
     height: 48,
-    borderRadius: 24,
+    borderRadius: INNER_RADIUS,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',

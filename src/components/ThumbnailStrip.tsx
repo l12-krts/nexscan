@@ -10,6 +10,9 @@ import { removePage, type Scan } from '@/lib/store';
 import { GlassIconButton } from './GlassButton';
 import { PageThumb } from './PageThumb';
 
+const TILE_RADIUS = 36;
+const CLOSE = 36;
+
 /**
  * Figma "Pages Scanned": 128pt tiles inside the preview, 12pt from its
  * edges, 6pt apart, each with a small glass × to drop the page.
@@ -43,8 +46,8 @@ export function ThumbnailStrip({ scan }: { scan: Scan }) {
             <View style={styles.close} pointerEvents="box-none">
               <GlassIconButton
                 icon="close"
-                size={36}
-                iconSize={15}
+                size={CLOSE}
+                iconSize={14}
                 tone="light"
                 color="#000"
                 accessibilityLabel="Remove page"
@@ -64,5 +67,6 @@ export function ThumbnailStrip({ scan }: { scan: Scan }) {
 const styles = StyleSheet.create({
   strip: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   row: { padding: 12, gap: 6 },
-  close: { position: 'absolute', top: 16, right: 16 },
+  // Concentric with the tile's corner: inset = tile radius − button radius.
+  close: { position: 'absolute', top: TILE_RADIUS - CLOSE / 2, right: TILE_RADIUS - CLOSE / 2 },
 });

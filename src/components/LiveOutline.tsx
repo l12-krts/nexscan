@@ -46,8 +46,8 @@ export function LiveOutline({
         xs[i].set(tx);
         ys[i].set(ty);
       } else {
-        xs[i].set(animate(tx, 'snappy'));
-        ys[i].set(animate(ty, 'snappy'));
+        xs[i].set(animate(tx, 'track'));
+        ys[i].set(animate(ty, 'track'));
       }
     });
     visible.set(true);

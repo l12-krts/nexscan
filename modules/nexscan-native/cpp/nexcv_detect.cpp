@@ -805,6 +805,26 @@ Boundary detect(const ImageView& img, const DetectOptions& opt) {
       if (snapQuad(gx, gy, s1.q, diagA, thr, 0.015f, 0.015f, s2.q)) cands.push_back(s2);
     }
   }
+  // Tracking prior: last frame's page, scaled to this analysis image and
+  // snapped onto this frame's edges with a narrow band.
+  Pt priorQ[4];
+  bool havePrior = false;
+  if (opt.hasPrior) {
+    for (int i = 0; i < 4; ++i) priorQ[i] = {opt.prior[i].x * s, opt.prior[i].y * s};
+    orderQuad(priorQ);
+    havePrior = polygonArea(priorQ, 4) > float(w) * h * 0.02f;
+    if (havePrior) {
+      Candidate raw;
+      for (int i = 0; i < 4; ++i) raw.q[i] = priorQ[i];
+      cands.push_back(raw);
+      Candidate snapped;
+      if (snapQuad(gx, gy, priorQ, diagA, thr, 0.025f, 0.025f, snapped.q)) {
+        cands.push_back(snapped);
+        Candidate fine;
+        if (snapQuad(gx, gy, snapped.q, diagA, thr, 0.008f, 0.008f, fine.q)) cands.push_back(fine);
+      }
+    }
+  }
   for (auto& c : cands) scoreCandidate(c, gx, gy, thr, w, h);
   // Open books with differently lit pages (and pages with a strong crease)
   // split into two regions; propose the union of neighbours sharing a side.
@@ -879,6 +899,15 @@ Boundary detect(const ImageView& img, const DetectOptions& opt) {
       c.score = c.edge * (0.5f + 0.5f * areaTerm);
     }
   }
+  // Hysteresis: a candidate that agrees with the tracked page wins ties.
+  if (havePrior)
+    for (auto& c : cands)
+    {
+      // Graded: the closer to the tracked page, the bigger the bonus, so of
+      // two near-identical readings the one that keeps the outline still wins.
+      float d = quadDistance(c.q, priorQ) / (diagA * 0.035f);
+      if (d < 1) c.score *= 1.f + 0.18f * (1 - d);
+    }
   Candidate best;
   for (auto& c : cands)
     if (c.score > best.score) best = c;

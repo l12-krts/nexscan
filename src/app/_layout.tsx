@@ -8,6 +8,7 @@ import { TesseractHost } from '@/components/TesseractHost';
 import { resumePending } from '@/lib/pipeline';
 import { loadScans, useScans } from '@/lib/store';
 import { palette } from '@/theme/tokens';
+import { RouteError } from '@/components/RouteError';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -50,3 +51,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export { RouteError as ErrorBoundary };

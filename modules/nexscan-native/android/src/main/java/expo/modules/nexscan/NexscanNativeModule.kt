@@ -30,7 +30,7 @@ class NexscanNativeModule : Module() {
     AsyncFunction("detectDocumentAsync") { uri: String ->
       val img = NexscanImages.load(uri, 4096)
       val (fw, fh) = NexscanImages.uprightSize(uri)
-      val result = NexcvJni.detect(img.buffer, img.width, img.height, img.stride, false)
+      val result = NexcvJni.detect(img.buffer, img.width, img.height, img.stride, false, null)
       mapOf(
         "width" to fw,
         "height" to fh,

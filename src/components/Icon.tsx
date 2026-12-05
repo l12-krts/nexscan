@@ -13,6 +13,7 @@ const icons = {
   close: { ios: 'xmark', android: 'close', web: 'close' },
   arrowRight: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   pencil: { ios: 'pencil', android: 'edit', web: 'edit' },
   rotate: { ios: 'rotate.right', android: 'rotate_right', web: 'rotate_right' },

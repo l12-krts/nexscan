@@ -60,7 +60,9 @@ class NexscanCameraView(context: Context, appContext: AppContext) : ExpoView(con
   private var wantsActive = true
   private var wantsTorch = false
   private var bound = false
-  private var lastEmit = 0L
+  private var lastRun = 0L
+  /** Page found in the previous analysed frame (raw frame pixels), fed back as a tracking prior. */
+  private var tracked: FloatArray? = null
   private var frameBuffer: ByteBuffer? = null
   private var focalPerLongSide = 0f // focal length divided by the sensor's long side (unitless)
 
@@ -156,6 +158,13 @@ class NexscanCameraView(context: Context, appContext: AppContext) : ExpoView(con
   }
 
   private fun analyze(image: ImageProxy) {
+    // Five outline updates a second: smooth to the eye, light on the battery.
+    val now = System.currentTimeMillis()
+    if (now - lastRun < ANALYSIS_INTERVAL_MS) {
+      image.close()
+      return
+    }
+    lastRun = now
     try {
       val plane = image.planes[0]
       val w = image.width
@@ -173,10 +182,8 @@ class NexscanCameraView(context: Context, appContext: AppContext) : ExpoView(con
       src.rewind()
       buf.put(src)
       buf.rewind()
-      val result = NexcvJni.detect(buf, w, h, stride, true)
-      val now = System.currentTimeMillis()
-      if (now - lastEmit < 33) return
-      lastEmit = now
+      val result = NexcvJni.detect(buf, w, h, stride, true, tracked)
+      tracked = if (result.size >= 11 && result[0] > 0.5f) result.copyOfRange(3, 11) else null
       val rotation = image.imageInfo.rotationDegrees
       val map = BoundaryCoding.toMap(result, w, h).toMutableMap()
       val (uw, uh) = if (rotation == 90 || rotation == 270) Pair(h, w) else Pair(w, h)
@@ -236,5 +243,9 @@ class NexscanCameraView(context: Context, appContext: AppContext) : ExpoView(con
         promise.reject(CodedException("ERR_CAPTURE", exception.message ?: "Capture failed", exception))
       }
     })
+  }
+
+  companion object {
+    private const val ANALYSIS_INTERVAL_MS = 200L
   }
 }

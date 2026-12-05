@@ -27,7 +27,11 @@ class NexscanCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelegate,
   private var wantsActive = true
   private var wantsTorch = false
   private var pending: [Int64: Promise] = [:]
-  private var lastEmit: CFTimeInterval = 0
+  private var lastRun: CFTimeInterval = 0
+  /// Page found in the previous analysed frame (frame pixels), fed back as a tracking prior.
+  private var trackedCorners: [[NSNumber]]? = nil
+  /// The outline updates five times a second: smooth to the eye, light on the battery.
+  private let analysisInterval: CFTimeInterval = 0.2
 
   required init(appContext: AppContext? = nil) {
     previewLayer = AVCaptureVideoPreviewLayer(session: session)
@@ -159,6 +163,9 @@ class NexscanCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelegate,
   // MARK: - Live analysis
 
   func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+    let now = CACurrentMediaTime()
+    if now - lastRun < analysisInterval { return }
+    lastRun = now
     guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     CVPixelBufferLockBaseAddress(pb, .readOnly)
     defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
@@ -167,10 +174,12 @@ class NexscanCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelegate,
     let stride = CVPixelBufferGetBytesPerRow(pb)
     let result = NXCVBridge.detect(
       base.assumingMemoryBound(to: UInt8.self), width: Int32(w), height: Int32(h), stride: Int32(stride),
-      format: .BGRA, live: true) as? [String: Any] ?? [:]
-    let now = CACurrentMediaTime()
-    if now - lastEmit < 1.0 / 30 { return }
-    lastEmit = now
+      format: .BGRA, live: true, prior: trackedCorners) as? [String: Any] ?? [:]
+    if (result["found"] as? Bool) == true, let corners = result["corners"] as? [[NSNumber]] {
+      trackedCorners = corners
+    } else {
+      trackedCorners = nil
+    }
     var payload = BoundaryCoding.normalized(result, width: w, height: h)
     payload["frameWidth"] = w
     payload["frameHeight"] = h

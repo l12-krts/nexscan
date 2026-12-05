@@ -125,10 +125,11 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   thumb: { borderRadius: radius.card, overflow: 'hidden' },
+  // Concentric with the card corner: inset = card radius − badge radius.
   badge: {
     position: 'absolute',
-    right: 8,
-    bottom: 8,
+    right: radius.card - 11,
+    bottom: radius.card - 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

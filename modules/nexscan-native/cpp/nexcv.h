@@ -50,6 +50,11 @@ struct DetectOptions {
   int processingSize = 512;  // long side of the analysis image
   bool refineEdges = true;   // follow edges at higher resolution and fit curves
   int refineSize = 1600;     // long side used for edge refinement
+  // Live tracking: the page found in the previous frame (input pixels). It is
+  // re-fitted to this frame's edges and favoured over look-alike candidates,
+  // so the outline doesn't hop between near-equal interpretations.
+  bool hasPrior = false;
+  Pt prior[4];
 };
 
 Boundary detect(const ImageView& img, const DetectOptions& opt = {});

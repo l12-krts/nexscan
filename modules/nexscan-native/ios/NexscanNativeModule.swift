@@ -54,7 +54,7 @@ public class NexscanNativeModule: Module {
       let result = img.data.withUnsafeBytes { buf -> NSDictionary in
         NXCVBridge.detect(
           buf.bindMemory(to: UInt8.self).baseAddress!, width: Int32(img.width), height: Int32(img.height),
-          stride: Int32(img.stride), format: .RGBA, live: false) as NSDictionary
+          stride: Int32(img.stride), format: .RGBA, live: false, prior: nil) as NSDictionary
       }
       return [
         "width": full.0,

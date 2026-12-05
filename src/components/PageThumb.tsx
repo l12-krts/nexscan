@@ -6,6 +6,7 @@ import type { Page } from '@/lib/store';
 import { setEditorOrigin } from '@/lib/transition';
 import { radius as R, smooth } from '@/theme/tokens';
 
+import { GlassBackdrop } from './GlassTarget';
 import { Icon } from './Icon';
 import { PressableScale } from './Pressable';
 
@@ -40,25 +41,33 @@ export function PageThumb({
       }}
       style={style}>
       <View ref={ref} collapsable={false} style={[styles.tile, { width: size, height: size, borderRadius: radius }, smooth]}>
-        <Image
-          source={{ uri: ready ? page.pageUri : page.source.uri }}
-          recyclingKey={`${page.id}-${page.version}`}
+        {/* The page is the backdrop that glass controls on the tile blur. */}
+        <GlassBackdrop
           style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={180}
-        />
-        {page.status === 'processing' && (
-          <View style={[StyleSheet.absoluteFill, styles.busy]}>
-            <ActivityIndicator color="#fff" />
-          </View>
-        )}
-        {page.status === 'error' && (
-          <View style={[StyleSheet.absoluteFill, styles.busy]}>
-            <Icon name="warning" color="#FFD15C" size={22} />
-          </View>
-        )}
+          overlay={
+            <>
+              {page.status === 'processing' && (
+                <View style={[StyleSheet.absoluteFill, styles.busy]}>
+                  <ActivityIndicator color="#fff" />
+                </View>
+              )}
+              {page.status === 'error' && (
+                <View style={[StyleSheet.absoluteFill, styles.busy]}>
+                  <Icon name="warning" color="#FFD15C" size={22} />
+                </View>
+              )}
+              {children}
+            </>
+          }>
+          <Image
+            source={{ uri: ready ? page.pageUri : page.source.uri }}
+            recyclingKey={`${page.id}-${page.version}`}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={180}
+          />
+        </GlassBackdrop>
       </View>
-      {children}
     </PressableScale>
   );
 }

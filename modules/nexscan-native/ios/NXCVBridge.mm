@@ -65,12 +65,18 @@ static Boundary dictToBoundary(NSDictionary *d) {
                   height:(int)height
                   stride:(int)stride
                   format:(NXCVPixelFormat)format
-                    live:(BOOL)live {
+                    live:(BOOL)live
+                   prior:(NSArray<NSArray<NSNumber *> *> *)prior {
   ImageView v{data, width, height, stride, format == NXCVPixelFormatBGRA ? PixelFormat::BGRA : PixelFormat::RGBA};
   DetectOptions o;
   if (live) {
     o.refineEdges = false;
     o.processingSize = 384;
+  }
+  auto pr = arrayToPts(prior);
+  if (pr.size() == 4) {
+    o.hasPrior = true;
+    for (int i = 0; i < 4; ++i) o.prior[i] = pr[i];
   }
   return boundaryToDict(detect(v, o));
 }

@@ -1,26 +1,34 @@
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { isAndroid, isIOS, smooth } from '@/theme/tokens';
+import { isAndroid, isIOS, palette, smooth } from '@/theme/tokens';
+
+import { useGlassTarget } from './GlassTarget';
 
 /**
  * Every "Glass" layer in the Figma.
  *
  *  - iOS 26+: real Liquid Glass (UIGlassEffect via expo-glass-effect).
  *  - iOS < 26: system material blur with the same continuous corners.
- *  - Android: the Figma's Android styling, a translucent fill with a hairline
- *    stroke and ordinary rounding (no glass).
+ *  - Android 12+: a real backdrop blur of whatever is underneath (when the
+ *    surface sits over a GlassBackdrop) with a very faint outline and
+ *    ordinary rounding.
+ *  - Android without blur (older versions, or nothing to blur): opaque, in
+ *    the background colour, with the same faint outline.
  */
 export const liquidGlass = isIOS && isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 type Tone = 'neutral' | 'accent' | 'light';
 
-const androidTone: Record<Tone, { fill: string; stroke: string }> = {
-  neutral: { fill: 'rgba(214,214,214,0.50)', stroke: '#555555' },
-  accent: { fill: 'rgba(68,152,255,0.75)', stroke: '#519FFF' },
-  light: { fill: 'rgba(255,255,255,0.10)', stroke: '#E5E5E5' },
+const androidCanBlur = isAndroid && typeof Platform.Version === 'number' && Platform.Version >= 31;
+
+// Blurred: a light wash over the blur. Opaque: the app background.
+const androidTone: Record<Tone, { wash: string; solid: string; stroke: string; tint: 'dark' | 'light' }> = {
+  neutral: { wash: 'rgba(214,214,214,0.14)', solid: palette.dark.background, stroke: 'rgba(255,255,255,0.10)', tint: 'dark' },
+  accent: { wash: 'rgba(68,152,255,0.72)', solid: palette.dark.accent, stroke: 'rgba(255,255,255,0.16)', tint: 'dark' },
+  light: { wash: 'rgba(255,255,255,0.40)', solid: '#E9E9EB', stroke: 'rgba(255,255,255,0.22)', tint: 'light' },
 };
 
 const blurFallbackTone: Record<Tone, string> = {
@@ -40,6 +48,7 @@ export type GlassSurfaceProps = {
 };
 
 export function GlassSurface({ style, radius, tone = 'neutral', interactive, tint, children }: GlassSurfaceProps) {
+  const target = useGlassTarget();
   const shape: ViewStyle = { borderRadius: radius, overflow: 'hidden', ...smooth };
 
   if (liquidGlass) {
@@ -57,11 +66,23 @@ export function GlassSurface({ style, radius, tone = 'neutral', interactive, tin
 
   if (isAndroid) {
     const t = androidTone[tone];
-    return (
-      <View style={[shape, { backgroundColor: t.fill, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.stroke }, style]}>
-        {children}
-      </View>
-    );
+    const outline = { borderWidth: StyleSheet.hairlineWidth, borderColor: t.stroke };
+    if (androidCanBlur && target) {
+      return (
+        <View style={[shape, style]}>
+          <BlurView
+            blurTarget={target}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            tint={t.tint}
+            intensity={45}
+            style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+          />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: t.wash, borderRadius: radius }, outline]} />
+          {children}
+        </View>
+      );
+    }
+    return <View style={[shape, { backgroundColor: t.solid }, outline, style]}>{children}</View>;
   }
 
   // iOS 16–25 (and web previews): material blur + Figma fill.

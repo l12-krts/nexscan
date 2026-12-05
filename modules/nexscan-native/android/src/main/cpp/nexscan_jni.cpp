@@ -34,7 +34,8 @@ const uint8_t* pixels(JNIEnv* env, jobject buf) {
 extern "C" {
 
 JNIEXPORT jfloatArray JNICALL Java_expo_modules_nexscan_NexcvJni_detect(JNIEnv* env, jobject, jobject buf, jint w,
-                                                                        jint h, jint stride, jboolean live) {
+                                                                        jint h, jint stride, jboolean live,
+                                                                        jfloatArray prior) {
   const uint8_t* data = pixels(env, buf);
   if (!data) return toJava(env, encodeBoundary(Boundary{}));
   ImageView v{data, w, h, stride, PixelFormat::RGBA};
@@ -42,6 +43,13 @@ JNIEXPORT jfloatArray JNICALL Java_expo_modules_nexscan_NexcvJni_detect(JNIEnv* 
   if (live) {
     o.refineEdges = false;
     o.processingSize = 384;
+  }
+  if (prior) {
+    auto pr = fromJava(env, prior);
+    if (pr.size() >= 8) {
+      o.hasPrior = true;
+      for (int i = 0; i < 4; ++i) o.prior[i] = {pr[2 * i], pr[2 * i + 1]};
+    }
   }
   return toJava(env, encodeBoundary(detect(v, o)));
 }

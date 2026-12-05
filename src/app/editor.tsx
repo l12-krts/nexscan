@@ -28,6 +28,7 @@ import {
   type Boundary,
   type NormPoint,
 } from 'nexscan-native';
+import { RouteError } from '@/components/RouteError';
 
 const C = palette.dark;
 type Tab = 'crop' | 'color';
@@ -385,3 +386,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+export { RouteError as ErrorBoundary };

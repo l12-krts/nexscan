@@ -22,7 +22,7 @@ import { isIOS } from '@/theme/tokens';
  * Both honour the system Reduce Motion setting (Reanimated swaps the
  * animation for an instant change).
  */
-export type MotionKind = 'standard' | 'snappy' | 'gentle' | 'bouncy' | 'press';
+export type MotionKind = 'standard' | 'snappy' | 'gentle' | 'bouncy' | 'press' | 'track';
 
 const springs: Record<MotionKind, WithSpringConfig> = {
   standard: { duration: 450, dampingRatio: 1 },
@@ -30,6 +30,8 @@ const springs: Record<MotionKind, WithSpringConfig> = {
   gentle: { duration: 600, dampingRatio: 1 },
   bouncy: { duration: 500, dampingRatio: 0.78 },
   press: { duration: 220, dampingRatio: 1 },
+  // glide between 5 Hz outline updates, arriving just before the next one
+  track: { duration: 260, dampingRatio: 1 },
 };
 
 const emphasizedDecelerate = Easing.bezier(0.05, 0.7, 0.1, 1);
@@ -41,6 +43,7 @@ const timings: Record<MotionKind, WithTimingConfig> = {
   gentle: { duration: 450, easing: emphasizedDecelerate },
   bouncy: { duration: 400, easing: emphasizedDecelerate },
   press: { duration: 120, easing: standardDecelerate },
+  track: { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1) },
 };
 
 export function animate(
